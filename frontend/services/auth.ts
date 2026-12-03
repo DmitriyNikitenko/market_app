@@ -10,6 +10,11 @@ interface TokenResponse {
   token: string;
 }
 
+export interface UpdateProfilePayload {
+  lastName: string;
+  phone: string;
+}
+
 // Получение профиля пользователя по токену из user_service
 export function fetchCurrentUser(token: string): Promise<User> {
   return gatewayFetch<User>('/api/users/me', {
@@ -19,7 +24,6 @@ export function fetchCurrentUser(token: string): Promise<User> {
     },
   });
 }
-
 
 export function firstFetchCurrentUser(
   firstName: string,
@@ -34,6 +38,19 @@ export function firstFetchCurrentUser(
   });
 }
 
+// Обновление фамилии и телефона в профиле
+export function updateUserProfile(
+  payload: UpdateProfilePayload,
+  token: string
+): Promise<Partial<User>> {
+  return gatewayFetch<Partial<User>>('/api/users/me', {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  });
+}
 
 // 1. Вход в аккаунт
 export async function loginUser(
