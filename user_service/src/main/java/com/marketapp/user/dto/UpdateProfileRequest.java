@@ -1,5 +1,6 @@
 package com.marketapp.user.dto;
 
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class UpdateProfileRequest {
@@ -11,6 +12,7 @@ public class UpdateProfileRequest {
     private String lastName;
 
     @Size(max = 20, message = "The phone number must not exceed 20 characters")
+    @Pattern(regexp = "^\\+?[0-9]*$", message = "The phone number must contain only digits")
     private String phone;
 
     public UpdateProfileRequest() {
