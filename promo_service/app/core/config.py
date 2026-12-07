@@ -5,12 +5,12 @@ class Settings(BaseSettings):
     PROJECT_NAME: str = "Promo Service"
     API_V1_STR: str = "/api/v1"
 
-    # Параметры подключения к PostgreSQL
-    POSTGRES_USER: str = "postgres"
-    POSTGRES_PASSWORD: str = "postgres"
+    # Без значений по умолчанию — приложение не запустится, если забыть передать их в .env / Docker
+    POSTGRES_USER: str
+    POSTGRES_PASSWORD: str
     POSTGRES_HOST: str = "localhost"
-    POSTGRES_PORT: int = 5435
-    POSTGRES_DB: str = "promo_db"
+    POSTGRES_PORT: int = 5432
+    POSTGRES_DB: str
 
     @property
     def DATABASE_URL(self) -> str:
