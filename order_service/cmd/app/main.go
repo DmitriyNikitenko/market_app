@@ -51,28 +51,45 @@ func main() {
 		catalogURL = "http://catalog_service:8080"
 	}
 
+	//подключение к сервису промокодов
+	promoURL := os.Getenv("PROMO_SERVICE_URL")
+	if promoURL == "" {
+		promoURL = "http://promo_service:8000"
+	}
+
 	//подключение к заказу
 	orderURL := "" //заглушка
 
-	cartService := service.NewCartService(cartRepo, catalogURL)
+	cartService := service.NewCartService(cartRepo, catalogURL, promoURL)
 	cartHandler := handler.NewCartHandler(cartService)
+
 	orderService := service.NewOrderService(orderRepo, orderURL)
 	orderHandler := handler.NewOrderHandler(orderService)
+
+	favouriteRepo := repository.NewFavouriteRepository(pool)
+	favouriteService := service.NewFavouriteService(favouriteRepo, catalogURL)
+	favouriteHandler := handler.NewFavouriteHandler(favouriteService)
+
 	//настройка роутера Gin
 	r := gin.Default()
 
-	secretKey := os.Getenv("JWT_SECRET")
-	if secretKey == "" {
-		logger.Fatal("JWT_SECRET IS NOT SET")
-	}
 	//группируем роуты
-	api := r.Group("/api/v1")
+	api := r.Group("/api")
 
-	api.Use(middleware.AuthMiddleware(secretKey)) //вешаем JWT фильтр. Все запросы под защитой
+	api.Use(middleware.AuthMiddleware()) // берем X-User-Id от api-gateway
 	{
 		api.POST("/cart", cartHandler.AddItem)
 		api.GET("/cart", cartHandler.GetCart)
+		api.PUT("/cart", cartHandler.UpdateItem)
+		api.DELETE("/cart/:product_id", cartHandler.RemoveItem)
+		api.DELETE("/cart", cartHandler.ClearCart)
+		api.POST("/cart/promo", cartHandler.ApplyPromo)
+
 		api.POST("/checkout", orderHandler.Checkout)
+
+		api.POST("/favourites", favouriteHandler.ChooseAsFavourite)
+		api.GET("/favourites", favouriteHandler.GetFavourites)
+		api.DELETE("/favourites/:product_id", favouriteHandler.RemoveFavourite)
 	}
 
 	//запускаем сервер
