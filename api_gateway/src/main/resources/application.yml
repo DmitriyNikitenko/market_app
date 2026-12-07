@@ -9,9 +9,7 @@ spring:
       globalcors:
         cors-configurations:
           '[/**]':
-            allowedOrigins:
-              - "http://localhost:3000"
-              - "http://localhost:5173"
+            allowedOrigins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}
             allowedMethods:
               - GET
               - POST
@@ -32,11 +30,11 @@ spring:
           predicates:
             - Path=/api/users/**
         - id: catalog-service
-          uri: http://catalog-service:8083
+          uri: http://catalog-service:8080
           predicates:
             - Path=/api/menu/**
         - id: order-service
-          uri: http://order-service:8084
+          uri: http://order-service:8080
           predicates:
             - Path=/api/cart/**, /api/checkout/**, /api/favourites/**
 
