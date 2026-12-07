@@ -16,16 +16,18 @@ func NewOrderHandler(service *service.OrderService) *OrderHandler {
 }
 
 func (h *OrderHandler) Checkout(c *gin.Context) {
-	//получение контекста запроса
-	ctx := c.Request.Context()
-	userID := uint64(1)
+	value, exists := c.Get("userID")
+	if !exists {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "userID not found in context"})
+		return
+	}
+	userID := uint64(value.(int64))
 
-	orderID, err := h.service.Checkout(ctx, userID)
+	orderID, err := h.service.Checkout(c.Request.Context(), userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
 
 	c.JSON(http.StatusCreated, gin.H{"message": "order created", "order_id": orderID})
-
 }
