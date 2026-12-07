@@ -37,6 +37,9 @@ func (r *CartRepository) AddItem(ctx context.Context, item model.CartItem) error
 }
 
 func (r *CartRepository) GetByUserID(ctx context.Context, userID int64) ([]model.CartItem, error) {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
 	query := `
 		SELECT id, user_id, product_id, quantity 
 		FROM cart_items 
@@ -44,7 +47,6 @@ func (r *CartRepository) GetByUserID(ctx context.Context, userID int64) ([]model
 		ORDER BY id ASC;
 	`
 
-	//
 	rows, err := r.db.Query(ctx, query, userID)
 	if err != nil {
 		return nil, err
@@ -60,5 +62,57 @@ func (r *CartRepository) GetByUserID(ctx context.Context, userID int64) ([]model
 		items = append(items, item)
 	}
 
-	return items, nil
+	return items, rows.Err()
+}
+
+func (r *CartRepository) UpdateQuantity(ctx context.Context, userID int64, productID int, quantity int) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	query := `
+		UPDATE cart_items
+		SET quantity = $3
+		WHERE user_id = $1 AND product_id = $2;
+	`
+
+	_, err := r.db.Exec(ctx, query, userID, productID, quantity)
+	if err != nil {
+		return fmt.Errorf("could not update item quantity: %w", err)
+	}
+
+	return nil
+}
+
+func (r *CartRepository) RemoveItem(ctx context.Context, userID int64, productID int) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	query := `
+		DELETE FROM cart_items
+		WHERE user_id = $1 AND product_id = $2;
+	`
+
+	_, err := r.db.Exec(ctx, query, userID, productID)
+	if err != nil {
+		return fmt.Errorf("could not remove item from cart: %w", err)
+	}
+
+	return nil
+}
+
+func (r *CartRepository) ClearCart(ctx context.Context, userID int64) error {
+	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+	defer cancel()
+
+	query := `
+		DELETE FROM cart_items
+		WHERE user_id = $1;
+	`
+
+	_, err := r.db.Exec(ctx, query, userID)
+	if err != nil {
+		return fmt.Errorf("could not clear cart: %w", err)
+	}
+
+	return nil
 }
