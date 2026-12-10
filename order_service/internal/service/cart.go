@@ -81,6 +81,16 @@ func (s *CartService) AddItem(ctx context.Context, item model.CartItem) error {
 		return errors.New("failed to verify product")
 	}
 
+	var product model.CatalogProduct
+	if err := json.NewDecoder(resp.Body).Decode(&product); err != nil {
+		log.Error("Failed to decode catalog product response", zap.Error(err))
+		return errors.New("invalid response from catalog service")
+	}
+	if !product.IsAvailable {
+		log.Warn("Attempted to add unavailable product to cart", zap.Int("product_id", item.ProductID))
+		return errors.New("product is not available")
+	}
+
 	log.Info("Product verified via catalog, adding to cart", zap.Int("product_id", item.ProductID))
 	return s.repo.AddItem(ctx, item)
 }
