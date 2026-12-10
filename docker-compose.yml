@@ -192,3 +192,4 @@ volumes:
   user_postgres_data:
   catalog_postgres_data:
   order_postgres_data:
+  promo_postgres_data:
