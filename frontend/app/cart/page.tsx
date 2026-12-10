@@ -263,7 +263,7 @@ const {
 
               {discountAmount > 0 && (
                 <div className="flex justify-between text-emerald-600 font-medium">
-                  <span>Скидка ({discountAmount}%)</span>
+                  <span>Скидка ({ (discountAmount/totalPrice)*100 }%)</span>
                   <span>−{discountAmount.toLocaleString('ru-RU')} ₽</span>
                 </div>
               )}
