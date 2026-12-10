@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -41,15 +42,18 @@ func (r *OrderRepository) Checkout(ctx context.Context, userID uint64) (int, err
 		WHERE user_id = $2;
 	`
 
-	_, err = tx.Exec(ctx, queryToCopyGoods, orderID, userID)
+	cmdTag, err := tx.Exec(ctx, queryToCopyGoods, orderID, userID)
 	if err != nil {
 		return 0, err
+	}
+	if cmdTag.RowsAffected() == 0 {
+		return 0, errors.New("cannot checkout empty cart")
 	}
 
 	//sql запрос для очистки корзины
 	queryToClear := `
 		DELETE FROM cart_items
-		WHERE user_id  = $1;
+		WHERE user_id = $1;
 	`
 	_, err = tx.Exec(ctx, queryToClear, userID)
 	if err != nil {

@@ -26,6 +26,7 @@ func main() {
 		log.Fatalf("Failed to init logger: %v", err)
 	}
 	defer logger.Close()
+	zap.ReplaceGlobals(logger.Logger)
 
 	ctx := pkg.ToContext(context.Background(), logger)
 
@@ -48,7 +49,7 @@ func main() {
 	//подключене к каталогу
 	catalogURL := os.Getenv("CATALOG_SERVICE_URL")
 	if catalogURL == "" {
-		catalogURL = "http://catalog_service:8080"
+		catalogURL = "http://catalog-service:8080"
 	}
 
 	//подключение к сервису промокодов
@@ -72,6 +73,12 @@ func main() {
 
 	//настройка роутера Gin
 	r := gin.Default()
+
+	r.Use(func(c *gin.Context) {
+		ctx := pkg.ToContext(c.Request.Context(), logger)
+		c.Request = c.Request.WithContext(ctx)
+		c.Next()
+	})
 
 	//группируем роуты
 	api := r.Group("/api")
