@@ -85,6 +85,8 @@ export interface ApplyPromoResponse {
   discount_type?: 'percent' | 'fixed' | null;
   discount_amount?: number | string | null;
   final_total?: number | string | null;
+  fixed_discount_value?: number | string | null;
+  percent_discount_value?: number | string | null;
   message: string;
 }
 

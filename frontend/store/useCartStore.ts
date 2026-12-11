@@ -23,6 +23,8 @@ interface CartState {
   promoCode: string | null;
   discountAmount: number;
   discountType: 'percent' | 'fixed' | null;
+  fixed_discount_value: number | string | null;
+  percent_discount_value: number | string | null;
   promoNotice: string | null;
 
   fetchCart: () => Promise<void>;
@@ -45,6 +47,8 @@ interface CartState {
 const EMPTY_PROMO = {
   promoCode: null,
   discountAmount: 0,
+  fixed_discount_value: null,
+  percent_discount_value: null,
   discountType: null as 'percent' | 'fixed' | null,
   promoNotice: null as string | null,
 };
@@ -240,11 +244,13 @@ export const useCartStore = create<CartState>((set, get) => ({
       }
 
       const discountAmount = Number(res.discount_amount) || 0;
-
+      
       set({
         promoCode: res.code || cleanCode,
         discountAmount,
         discountType: res.discount_type ?? null,
+        fixed_discount_value: res.fixed_discount_value ?? null,
+        percent_discount_value: res.percent_discount_value ?? null,
         promoNotice: null,
       });
 
@@ -280,6 +286,8 @@ export const useCartStore = create<CartState>((set, get) => ({
           promoCode: res.code || promoCode,
           discountAmount: Number(res.discount_amount) || 0,
           discountType: res.discount_type ?? null,
+          fixed_discount_value: res.fixed_discount_value ?? null,
+          percent_discount_value: res.percent_discount_value ?? null,
           promoNotice: null,
         });
       } else {
