@@ -31,6 +31,9 @@ const {
   getTotalPrice,
   getRawTotalPrice,
   discountAmount,
+  discountType,
+  percent_discount_value,
+  fixed_discount_value,
   promoCode,
 } = useCartStore();
 
@@ -263,7 +266,12 @@ const {
 
               {discountAmount > 0 && (
                 <div className="flex justify-between text-emerald-600 font-medium">
-                  <span>Скидка ({ (discountAmount/totalPrice)*100 }%)</span>
+                  <span>
+                    Скидка
+                    {discountType === 'percent' && percent_discount_value != null
+                      ? ` (${percent_discount_value}%)`
+                      : ''}
+                  </span>
                   <span>−{discountAmount.toLocaleString('ru-RU')} ₽</span>
                 </div>
               )}
