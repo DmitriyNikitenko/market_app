@@ -35,7 +35,7 @@ func (r *ProductRepository) GetAll(ctx context.Context) ([]model.Product, error)
 
 	defer rows.Close() //Closing the db answer in the end of function
 
-	var products []model.Product //Massive with ready-products
+	products := make([]model.Product, 0) //Massive with ready-products
 
 	//Sorting out strigs that db gave after the function executes
 	for rows.Next() {
@@ -46,6 +46,10 @@ func (r *ProductRepository) GetAll(ctx context.Context) ([]model.Product, error)
 		}
 		//Appending ready item to massive
 		products = append(products, p)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, err
 	}
 
 	return products, nil

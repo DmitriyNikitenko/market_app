@@ -4,8 +4,6 @@ services:
   postgres:
     image: postgres:16
     container_name: market_postgres
-    ports:
-      - "${AUTH_DB_PORT}:5432"
     environment:
       POSTGRES_DB: ${AUTH_DB_NAME}
       POSTGRES_USER: ${AUTH_DB_USER}
@@ -22,17 +20,176 @@ services:
   auth-service:
     build: ./auth_service
     container_name: market_auth_service
-    ports:
-      - "8081:8081"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${AUTH_DB_NAME}
       AUTH_DB_USER: ${AUTH_DB_USER}
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-86400000}
+      SHOW_SQL: ${SHOW_SQL:-false}
     depends_on:
       postgres:
         condition: service_healthy
     restart: unless-stopped
 
+  user-postgres:
+    image: postgres:16
+    container_name: market_user_postgres
+    environment:
+      POSTGRES_DB: ${USER_DB_NAME}
+      POSTGRES_USER: ${USER_DB_USER}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD}
+    volumes:
+      - user_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  user-service:
+    build: ./user_service
+    container_name: market_user_service
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-postgres:5432/${USER_DB_NAME}
+      USER_DB_USER: ${USER_DB_USER}
+      USER_DB_PASSWORD: ${USER_DB_PASSWORD}
+      SHOW_SQL: ${SHOW_SQL:-false}
+    depends_on:
+      user-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  catalog-postgres:
+    image: postgres:16
+    container_name: market_catalog_postgres
+    environment:
+      POSTGRES_DB: ${CATALOG_DB_NAME}
+      POSTGRES_USER: ${CATALOG_DB_USER}
+      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD}
+    volumes:
+      - catalog_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  catalog-service:
+    build: ./catalog_service
+    container_name: market_catalog_service
+    environment:
+      POSTGRES_USER: ${CATALOG_DB_USER}
+      POSTGRES_PASSWORD: ${CATALOG_DB_PASSWORD}
+      POSTGRES_DB: ${CATALOG_DB_NAME}
+      DATABASE_URL: postgres://${CATALOG_DB_USER}:${CATALOG_DB_PASSWORD}@catalog-postgres:5432/${CATALOG_DB_NAME}?sslmode=disable
+      PORT: 8080
+    depends_on:
+      catalog-postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  order-postgres:
+    image: postgres:16
+    container_name: market_order_postgres
+    environment:
+      POSTGRES_DB: ${ORDER_DB_NAME}
+      POSTGRES_USER: ${ORDER_DB_USER}
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD}
+    volumes:
+      - order_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  order-service:
+    build: ./order_service
+    container_name: market_order_service
+    environment:
+      POSTGRES_USER: ${ORDER_DB_USER}
+      POSTGRES_PASSWORD: ${ORDER_DB_PASSWORD}
+      POSTGRES_DB: ${ORDER_DB_NAME}
+      DATABASE_URL: postgres://${ORDER_DB_USER}:${ORDER_DB_PASSWORD}@order-postgres:5432/${ORDER_DB_NAME}?sslmode=disable
+      CATALOG_SERVICE_URL: ${CATALOG_SERVICE_URL:-http://catalog-service:8080}
+      PROMO_SERVICE_URL: ${PROMO_SERVICE_URL:-}
+      PORT: 8080
+    depends_on:
+      order-postgres:
+        condition: service_healthy
+      catalog-service:
+        condition: service_started
+    restart: unless-stopped
+
+  api-gateway:
+    build: ./api_gateway
+    container_name: market_api_gateway
+    ports:
+      - "8080:8080"
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      JAVA_TOOL_OPTIONS: "-Dreactor.netty.http.server.accessLogEnabled=true"
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_CLOUD_GATEWAY: ${GATEWAY_LOG_LEVEL:-INFO}
+    depends_on:
+      - auth-service
+      - user-service
+      - catalog-service
+      - order-service
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_GATEWAY_URL: ${NEXT_PUBLIC_GATEWAY_URL}
+    container_name: frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+
+  promo_db:
+    image: postgres:16-alpine
+    container_name: promo_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "5435:5432"
+    volumes:
+      - promo_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  promo_service:
+    build: ./promo_service
+    container_name: promo_service
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: promo_db
+      POSTGRES_PORT: 5432
+    depends_on:
+      promo_db:
+        condition: service_healthy
+      
+
 volumes:
   postgres_data:
+  user_postgres_data:
+  catalog_postgres_data:
+  order_postgres_data:
+  promo_postgres_data:

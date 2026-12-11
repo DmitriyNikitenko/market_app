@@ -56,7 +56,7 @@ func main() {
 
 	r.Use(handler.LoggerMiddleware(logger))
 
-	api := r.Group("/api/v1")
+	api := r.Group("/api")
 	{
 		api.POST("/menu", productHandler.Create)
 		api.GET("/menu", productHandler.GetAll)
