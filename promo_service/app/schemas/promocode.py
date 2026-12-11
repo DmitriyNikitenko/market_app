@@ -14,5 +14,7 @@ class ApplyPromoResponse(BaseModel):
     code: str
     discount_type: Literal["percent", "fixed"] | None = None
     discount_amount: float = 0.0
+    fixed_discount_value: float | None = None
+    percent_discount_value: float | None = None
     final_total: float
     message: str
