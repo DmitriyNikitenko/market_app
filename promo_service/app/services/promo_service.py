@@ -61,6 +61,16 @@ async def validate_and_apply_promo(
         code=promo.code,
         discount_type=promo.discount_type.value,
         discount_amount=_to_money(discount),
+            fixed_discount_value=(
+            float(promo.discount_value)
+            if promo.discount_type == DiscountType.FIXED
+            else None
+        ),
+        percent_discount_value=(
+            float(promo.discount_value)
+            if promo.discount_type == DiscountType.PERCENT
+            else None
+        ),
         final_total=_to_money(final_total),
         message="Промокод успешно применен",
     )
