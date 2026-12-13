@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Heart } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -14,6 +14,15 @@ import {
 
 export default function HomePage() {
   const addToCart = useCartStore((state) => state.addToCart);
+  const items = useCartStore((state) => state.items);
+  const fetchCart = useCartStore((state) => state.fetchCart);
+  const updateQuantity = useCartStore((state) => state.updateQuantity);
+  const cartLoading = useCartStore((state) => state.loading);
+  const cartError = useCartStore((state) => state.error);
+
+  const [pendingCartIds, setPendingCartIds] = useState<Set<number>>(
+    () => new Set(),
+  );
   const { token, setAuthModalOpen } = useAuthStore();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -23,22 +32,20 @@ export default function HomePage() {
   const [favouriteIds, setFavouriteIds] = useState<number[]>([]);
   const [togglingId, setTogglingId] = useState<number | null>(null);
 
-  const loadProducts = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const data = await getProducts();
-      setProducts(data);
-    } catch {
-      setError('Не удалось загрузить каталог');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const loadProducts = useCallback(() => {
+    return getProducts()
+      .then(setProducts)
+      .catch(() => setError('Не удалось загрузить каталог'))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
-    loadProducts();
-  }, []);
+    void loadProducts();
+  }, [loadProducts]);
+
+  useEffect(() => {
+    void fetchCart();
+  }, [token, fetchCart]);
 
   // Загружаем список понравившихся товаров, если пользователь авторизован
   useEffect(() => {
@@ -54,12 +61,31 @@ export default function HomePage() {
       });
   }, [token]);
 
-  const handleAddToCart = (product: Product) => {
+  const handleCartQuantity = async (product: Product, nextQuantity: number) => {
     if (!token) {
       setAuthModalOpen(true);
       return;
     }
-    addToCart(product);
+
+    if (cartLoading || pendingCartIds.has(product.id)) return;
+
+    const currentQuantity = items.find((item) => item.id === product.id)?.quantity ?? 0;
+
+    setPendingCartIds((ids) => new Set(ids).add(product.id));
+
+    try {
+      if (currentQuantity === 0) {
+        await addToCart(product, nextQuantity);
+      } else {
+        await updateQuantity(product.id, nextQuantity);
+      }
+    } finally {
+      setPendingCartIds((ids) => {
+        const updatedIds = new Set(ids);
+        updatedIds.delete(product.id);
+        return updatedIds;
+      });
+    }
   };
 
   const chooseAsFavorite = async (product: Product) => {
@@ -93,6 +119,12 @@ export default function HomePage() {
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Каталог товаров</h1>
           <p className="mt-2 text-sm text-slate-500">Выберите товары, чтобы добавить их в корзину</p>
         </header>
+        
+        {token && cartError && (
+          <p role="alert" className="mb-4 text-sm text-red-700">
+            {cartError}
+          </p>
+        )}
 
         {loading && (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -107,7 +139,11 @@ export default function HomePage() {
             <p className="text-sm font-medium text-red-700">{error}</p>
             <button
               type="button"
-              onClick={loadProducts}
+              onClick={() => {
+                setLoading(true);
+                setError(null);
+                void loadProducts();
+              }}
               className="mt-3 rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-500 cursor-pointer"
             >
               Повторить попытку
@@ -123,6 +159,10 @@ export default function HomePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
             {products.map((product) => {
               const isFav = favouriteIds.includes(product.id);
+              const quantity = token
+                ? items.find((item) => item.id === product.id)?.quantity ?? 0
+                : 0;
+              const cartActionDisabled = cartLoading || pendingCartIds.has(product.id);
 
               return (
                 <article
@@ -159,13 +199,38 @@ export default function HomePage() {
                       <span className="text-lg font-bold text-slate-900">
                         {product.price.toLocaleString('ru-RU')} ₽
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleAddToCart(product)}
-                        className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 active:scale-95 transition-all cursor-pointer"
-                      >
-                        В корзину
-                      </button>
+                      {quantity === 0 ? (
+                        <button
+                          type="button"
+                          disabled={cartActionDisabled}
+                          onClick={() => handleCartQuantity(product, 1)}
+                          className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
+                        >
+                          В корзину
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1 rounded-lg bg-slate-100">
+                          <button
+                            type="button"
+                            disabled={cartActionDisabled}
+                            onClick={() => handleCartQuantity(product, quantity - 1)}
+                            aria-label={`Уменьшить количество: ${product.title}`}
+                            className="px-2 py-1 hover:bg-slate-200 disabled:opacity-50"
+                          >
+                            −
+                          </button>
+                          <span className="min-w-5 text-center text-sm font-semibold">{quantity}</span>
+                          <button
+                            type="button"
+                            disabled={cartActionDisabled}
+                            onClick={() => handleCartQuantity(product, quantity + 1)}
+                            aria-label={`Увеличить количество: ${product.title}`}
+                            className="px-2 py-1 hover:bg-slate-200 disabled:opacity-50"
+                          >
+                            +
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </article>
