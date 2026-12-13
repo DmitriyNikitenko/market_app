@@ -1,0 +1,114 @@
+.checkout-overlay {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: transparent;
+  color: white;
+  outline: none;
+}
+
+.checkout-overlay::backdrop { background: transparent; }
+
+.checkout-wave {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 12px;
+  background: #00996c;
+  box-shadow: 0 0 44px #00996c55;
+}
+
+.checkout-wave::before, .checkout-wave::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 25px #00996c66;
+  animation: checkout-ripple 650ms ease-out both;
+}
+
+.checkout-wave::after { animation-delay: 105ms; }
+
+@keyframes checkout-ripple {
+  to { inset: -130px; opacity: 0; }
+}
+
+.checkout-content {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  text-align: center;
+}
+
+.checkout-seal {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin-bottom: 44px;
+  border-radius: 50%;
+  background: radial-gradient(#ffffff55, transparent 70%);
+  box-shadow: 0 0 60px #99ffdb55;
+  animation: checkout-appear 480ms ease-out both;
+}
+
+.checkout-seal::before, .checkout-seal::after {
+  content: '';
+  position: absolute;
+  inset: -15px;
+  border: 1px solid #ffffff50;
+  border-radius: 50%;
+  animation: checkout-ring 1.4s ease-out both;
+}
+
+.checkout-seal::after { animation-delay: 380ms; }
+
+.checkout-seal svg {
+  filter: drop-shadow(0 0 9px #ceffedaa);
+  stroke-dasharray: 1;
+}
+
+.checkout-seal circle, .checkout-seal path { animation: checkout-draw 450ms ease-out both; }
+.checkout-seal path { animation-delay: 275ms; }
+
+.checkout-content h2 {
+  font-size: clamp(1.75rem, 5vw, 2.25rem);
+  font-weight: 700;
+  letter-spacing: -.025em;
+  animation: checkout-appear 450ms 350ms ease-out both;
+}
+
+.checkout-content p {
+  margin-top: 6px;
+  color: #d1fae5;
+  animation: checkout-appear 450ms 510ms ease-out both;
+}
+
+.checkout-pending { animation: checkout-appear 250ms 900ms ease-out both; }
+
+@keyframes checkout-draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes checkout-ring {
+  from { transform: scale(.7); }
+  to { transform: scale(1.45); opacity: .35; }
+}
+
+@keyframes checkout-appear {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkout-overlay *, .checkout-overlay *::before, .checkout-overlay *::after { animation: none; }
+}
