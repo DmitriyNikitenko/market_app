@@ -32,7 +32,7 @@ interface CartState {
   updateQuantity: (productId: number, quantity: number) => Promise<void>;
   removeFromCart: (productId: number) => Promise<void>;
   clearCart: () => Promise<void>;
-  checkout: () => Promise<number>;
+  checkout: (beforeReset?: Promise<void>) => Promise<number>;
   clearLocalCart: () => void;
 
   applyPromoCode: (code: string) => Promise<{ ok: boolean; message: string }>;
@@ -205,14 +205,18 @@ export const useCartStore = create<CartState>((set, get) => ({
     }
   },
 
-  checkout: async () => {
+  checkout: async (beforeReset) => {
     const token = useAuthStore.getState().token;
     if (!token) throw new Error('Необходимо авторизоваться');
 
     set({ loading: true, error: null });
     try {
       const res = await checkoutApi(token);
-      set({ items: [], loading: false, ...EMPTY_PROMO });
+      if (!Number.isSafeInteger(res.order_id) || res.order_id <= 0) {
+        throw new Error('Сервер не вернул номер заказа');
+      }
+      await beforeReset;
+      get().clearLocalCart();
       return res.order_id;
     } catch (err) {
       set({ error: 'Не удалось оформить заказ', loading: false });
@@ -220,7 +224,7 @@ export const useCartStore = create<CartState>((set, get) => ({
     }
   },
 
-  clearLocalCart: () => set({ items: [], error: null, ...EMPTY_PROMO }),
+  clearLocalCart: () => set({ items: [], loading: false, error: null, ...EMPTY_PROMO }),
 
   applyPromoCode: async (code: string) => {
     const token = useAuthStore.getState().token;
@@ -235,6 +239,7 @@ export const useCartStore = create<CartState>((set, get) => ({
 
     try {
       const res = await applyPromoApi(cleanCode, token);
+      if (!get().items.length) return { ok: false, message: 'Корзина пуста' };
 
       if (!res.is_valid) {
         return {
@@ -281,6 +286,7 @@ export const useCartStore = create<CartState>((set, get) => ({
 
     try {
       const res = await applyPromoApi(promoCode, token);
+      if (get().promoCode !== promoCode) return;
       if (res.is_valid) {
         set({
           promoCode: res.code || promoCode,

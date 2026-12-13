@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useContext, useEffect, useState } from 'react';
+import { CatalogReadyContext } from '@/components/CheckoutTransition';
 import { Heart } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
@@ -27,6 +28,10 @@ export default function HomePage() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
+  const catalogReady = useContext(CatalogReadyContext);
+  useEffect(() => {
+    if (!loading) catalogReady();
+  }, [loading, catalogReady]);
   const [error, setError] = useState<string | null>(null);
 
   const [favouriteIds, setFavouriteIds] = useState<number[]>([]);
