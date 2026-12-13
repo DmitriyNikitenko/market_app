@@ -118,8 +118,11 @@ export default function ProfilePage() {
       const updated = await updateUserProfile(payload, token);
       updateUser({ ...payload, ...updated });
       setMessage({ type: 'success', text: 'Данные профиля сохранены' });
-    } catch {
-      setMessage({ type: 'error', text: 'Не удалось сохранить данные' });
+    } catch (error) {
+      setMessage({
+        type: 'error',
+        text: error instanceof Error ? error.message : 'Не удалось сохранить данные',
+      });
     } finally {
       setSaving(false);
     }
