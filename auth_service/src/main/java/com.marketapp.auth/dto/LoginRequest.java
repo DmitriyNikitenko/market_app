@@ -4,10 +4,10 @@ import jakarta.validation.constraints.NotBlank;
 
 public class LoginRequest {
 
-    @NotBlank(message = "Email cannot be empty.")
+    @NotBlank(message = "Адрес электронной почты не может быть пустым.")
     private String email;
 
-    @NotBlank(message = "The password cannot be empty.")
+    @NotBlank(message = "Пароль не может быть пустым.")
     private String password;
 
     public String getEmail() {
