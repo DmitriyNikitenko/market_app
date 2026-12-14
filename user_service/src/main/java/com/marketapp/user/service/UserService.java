@@ -45,7 +45,7 @@ public class UserService {
     @Transactional(readOnly = true)
     public UserDto getById(Long id) {
         UserProfile profile = userProfileRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Profile with ID " + id + " not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Профиль с идентификатором " + id + " не найден"));
         return toDto(profile);
     }
 
