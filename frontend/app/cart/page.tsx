@@ -9,11 +9,11 @@ import {
   Minus,
   ArrowLeft,
   ShoppingBag,
-  CheckCircle2,
 } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
 import PromoCodeInput from '@/components/PromoCodeInput';
+import { useCheckout } from '@/components/CheckoutTransition';
 
 export default function CartPage() {
   const router = useRouter();
@@ -27,19 +27,15 @@ const {
   updateQuantity,
   removeFromCart,
   clearCart,
-  checkout,
   getTotalPrice,
   getRawTotalPrice,
   discountAmount,
   discountType,
   percent_discount_value,
-  fixed_discount_value,
-  promoCode,
 } = useCartStore();
 
   const [mounted, setMounted] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [orderId, setOrderId] = useState<number | null>(null);
+  const handleCheckout = useCheckout();
 
   useEffect(() => {
     setMounted(true);
@@ -59,18 +55,6 @@ const {
     }
   }, [mounted, token, fetchCart]);
 
-  const handleCheckout = async () => {
-    try {
-      setSubmitting(true);
-      const createdOrderId = await checkout();
-      setOrderId(createdOrderId);
-    } catch {
-      // Текст ошибки уже записан в error стора
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   if (!mounted || !token) {
     return (
       <div className="max-w-4xl mx-auto py-16 px-4 text-center">
@@ -81,7 +65,7 @@ const {
   }
 
   // Первичная загрузка корзины из БД
-  if (loading && items.length === 0 && orderId === null) {
+  if (loading && items.length === 0) {
     return (
       <div className="max-w-6xl mx-auto py-10 px-4 sm:px-6 lg:px-8">
         <div className="h-9 w-48 bg-slate-200 rounded animate-pulse mb-8" />
@@ -90,31 +74,6 @@ const {
             <div key={n} className="h-28 bg-slate-100 rounded-xl animate-pulse" />
           ))}
         </div>
-      </div>
-    );
-  }
-
-  // Состояние: заказ успешно оформлен
-  if (orderId !== null) {
-    return (
-      <div className="max-w-3xl mx-auto py-20 px-4 text-center">
-        <div className="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-6">
-          <CheckCircle2 className="w-10 h-10" />
-        </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">
-          Заказ #{orderId} успешно оформлен
-        </h1>
-        <p className="text-slate-500 mb-8">
-          Корзина очищена. Спасибо за покупку!
-          {promoCode ? ` Применён промокод: ${promoCode}.` : ''}
-        </p>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 bg-emerald-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-emerald-500 transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Вернуться в каталог
-        </Link>
       </div>
     );
   }
@@ -276,10 +235,6 @@ const {
                 </div>
               )}
 
-              <div className="flex justify-between text-slate-600">
-                <span>Доставка</span>
-                <span className="text-emerald-600 font-medium">Бесплатно</span>
-              </div>
             </div>
 
             {/* Итоговая сумма */}
@@ -305,11 +260,11 @@ const {
             {/* Кнопка перехода к чекауту */}
             <button
               type="button"
-              disabled={submitting}
+              disabled={loading}
               onClick={handleCheckout}
               className="w-full bg-emerald-600 text-white py-3.5 px-4 rounded-xl font-bold hover:bg-emerald-500 active:scale-98 disabled:opacity-60 transition-all shadow-sm cursor-pointer"
             >
-              {submitting ? 'Оформляем заказ...' : 'Перейти к оформлению'}
+              Оформить заказ
             </button>
 
             <Link

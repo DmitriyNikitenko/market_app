@@ -25,7 +25,7 @@ export async function gatewayFetch<T>(
     if (response.status === 401) {
       useAuthStore.getState().logout();
     }
-    throw new Error(data.detail || data.message || 'Ошибка запроса к Gateway');
+    throw new Error(data?.details || data?.message || 'Ошибка запроса к Gateway');
   }
 
   return data as T;
