@@ -2,13 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { ShoppingBag, User as UserIcon, LogOut } from 'lucide-react';
 import { useCartStore } from '@/store/useCartStore';
 import { useAuthStore } from '@/store/useAuthStore';
+import { getPanelRole, panelLabels } from '@/services/roles';
 
 export default function Header() {
   const router = useRouter();
+  const pathname = usePathname();
   const totalItems = useCartStore((state) => state.getTotalItems());
   const { user, token, logout, authModalOpen, setAuthModalOpen } = useAuthStore();
 
@@ -16,6 +18,7 @@ export default function Header() {
   useEffect(() => {
     setMounted(true);
   }, []);
+  const panelRole = mounted && token ? getPanelRole(user?.role) : null;
 
   const handleCartClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (!token) {
@@ -35,7 +38,16 @@ export default function Header() {
           </Link>
 
           {/* Навигация, Профиль и Корзина */}
-          <div className="flex items-center space-x-5">
+          <div className="flex items-center gap-2 sm:gap-5">
+            {panelRole && (
+              <Link
+                href="/admin"
+                aria-current={pathname === '/admin' ? 'page' : undefined}
+                className="rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100"
+              >
+                {panelLabels[panelRole]}
+              </Link>
+            )}
             <Link href="/" className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
               Каталог
             </Link>
