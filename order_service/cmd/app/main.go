@@ -17,7 +17,6 @@ import (
 )
 
 func main() {
-
 	_ = godotenv.Load()
 
 	cfg := pkg.NewConfigMust()
@@ -30,7 +29,6 @@ func main() {
 
 	ctx := pkg.ToContext(context.Background(), logger)
 
-	//подключение к бд заказов
 	dbURL := os.Getenv("DATABASE_URL")
 	if dbURL == "" {
 		logger.Fatal("DATABASE_URL IS NOT SET")
@@ -42,36 +40,29 @@ func main() {
 	}
 	defer pool.Close()
 
-	//внедрение dependency injection
 	cartRepo := repository.NewCartRepository(pool)
 	orderRepo := repository.NewOrderRepository(pool)
 
-	//подключене к каталогу
 	catalogURL := os.Getenv("CATALOG_SERVICE_URL")
 	if catalogURL == "" {
 		catalogURL = "http://catalog-service:8080"
 	}
 
-	//подключение к сервису промокодов
 	promoURL := os.Getenv("PROMO_SERVICE_URL")
 	if promoURL == "" {
 		promoURL = "http://promo_service:8000"
 	}
 
-	//подключение к заказу
-	orderURL := "" //заглушка
-
 	cartService := service.NewCartService(cartRepo, catalogURL, promoURL)
 	cartHandler := handler.NewCartHandler(cartService)
 
-	orderService := service.NewOrderService(orderRepo, orderURL)
+	orderService := service.NewOrderService(orderRepo, cartRepo, catalogURL)
 	orderHandler := handler.NewOrderHandler(orderService)
 
 	favouriteRepo := repository.NewFavouriteRepository(pool)
 	favouriteService := service.NewFavouriteService(favouriteRepo, catalogURL)
 	favouriteHandler := handler.NewFavouriteHandler(favouriteService)
 
-	//настройка роутера Gin
 	r := gin.Default()
 
 	r.Use(func(c *gin.Context) {
@@ -80,10 +71,13 @@ func main() {
 		c.Next()
 	})
 
-	//группируем роуты
-	api := r.Group("/api")
+	internal := r.Group("/internal")
+	{
+		internal.DELETE("/users/:user_id", orderHandler.DeleteUserData)
+	}
 
-	api.Use(middleware.AuthMiddleware()) // берем X-User-Id от api-gateway
+	api := r.Group("/api")
+	api.Use(middleware.AuthMiddleware())
 	{
 		api.POST("/cart", cartHandler.AddItem)
 		api.GET("/cart", cartHandler.GetCart)
@@ -99,7 +93,6 @@ func main() {
 		api.DELETE("/favourites/:product_id", favouriteHandler.RemoveFavourite)
 	}
 
-	//запускаем сервер
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8080"
@@ -109,5 +102,4 @@ func main() {
 	if err := r.Run(":" + port); err != nil {
 		logger.Fatal("Server failed to start", zap.Error(err))
 	}
-
 }

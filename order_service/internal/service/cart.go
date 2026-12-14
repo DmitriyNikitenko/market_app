@@ -140,17 +140,25 @@ func (s *CartService) GetCart(ctx context.Context, userID int64) ([]model.CartPr
 
 	result := make([]model.CartProductResponse, 0, len(items))
 	for _, item := range items {
-		if p, ok := menuMap[item.ProductID]; ok {
-			result = append(result, model.CartProductResponse{
-				ProductID:   p.ID,
-				Name:        p.Name,
-				Price:       p.Price,
-				Category:    p.Category,
-				IsAvailable: p.IsAvailable,
-				Image:       p.Image,
-				Quantity:    item.Quantity,
-			})
+		p, ok := menuMap[item.ProductID]
+		if !ok {
+			log.Info("Removing deleted product from user cart",
+				zap.Int64("user_id", userID),
+				zap.Int("product_id", item.ProductID),
+			)
+			_ = s.repo.RemoveItem(ctx, userID, item.ProductID)
+			continue
 		}
+
+		result = append(result, model.CartProductResponse{
+			ProductID:   p.ID,
+			Name:        p.Name,
+			Price:       p.Price,
+			Category:    p.Category,
+			IsAvailable: p.IsAvailable,
+			Image:       p.Image,
+			Quantity:    item.Quantity,
+		})
 	}
 
 	return result, nil
