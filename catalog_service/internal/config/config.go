@@ -10,6 +10,7 @@ import (
 type Config struct {
 	Port        string
 	DatabaseURL string
+	JWTSecret   string
 }
 
 func NewConfig() (*Config, error) {
@@ -28,9 +29,12 @@ func NewConfig() (*Config, error) {
 		return nil, fmt.Errorf("DATABASE_URL environment variable is required")
 	}
 
+	jwtSecret := os.Getenv("JWT_SECRET")
+
 	return &Config{
 		Port:        port,
 		DatabaseURL: dbURL,
+		JWTSecret:   jwtSecret,
 	}, nil
 
 }
