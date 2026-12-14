@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { UserRole } from '@/services/roles';
 
 export interface User {
   id: number;
@@ -7,6 +8,7 @@ export interface User {
   firstName: string;
   lastName?: string;
   phone?: string;
+  role?: UserRole | null;
 }
 
 interface AuthState {

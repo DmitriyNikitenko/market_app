@@ -8,15 +8,57 @@ export interface Product {
   image: string;
 }
 
-export async function getProducts(): Promise<Product[]> {
-  const raw = await gatewayFetch<any>('/api/menu', { method: 'GET' });
-  const list = Array.isArray(raw) ? raw : raw.content ?? [];
+export interface ProductInput {
+  name: string;
+  category: string;
+  price: number;
+  image: string;
+  is_available: boolean;
+}
 
-  return list.map((item: any) => ({
+interface ProductDTO {
+  id: number;
+  name?: string;
+  title?: string;
+  category: string;
+  price: number | string;
+  image: string;
+  is_available?: boolean;
+}
+
+export async function getMenu() {
+  const raw = await gatewayFetch<ProductDTO[] | { content?: ProductDTO[] } | null>('/api/menu', {
+    method: 'GET',
+  });
+  return Array.isArray(raw) ? raw : raw?.content ?? [];
+}
+
+export async function getProducts(): Promise<Product[]> {
+  const list = await getMenu();
+
+  return list.map((item) => ({
     id: item.id,
-    title: item.title ?? item.name,
+    title: item.title ?? item.name ?? '',
     category: item.category,
     price: Number(item.price),
     image: item.image,
   }));
+}
+
+export function createProduct(product: ProductInput) {
+  return gatewayFetch<ProductDTO>('/api/menu', {
+    method: 'POST',
+    body: JSON.stringify(product),
+  });
+}
+
+export function updateProduct(id: number, product: ProductInput) {
+  return gatewayFetch<unknown>(`/api/menu/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(product),
+  });
+}
+
+export function deleteProduct(id: number) {
+  return gatewayFetch<unknown>(`/api/menu/${id}`, { method: 'DELETE' });
 }
