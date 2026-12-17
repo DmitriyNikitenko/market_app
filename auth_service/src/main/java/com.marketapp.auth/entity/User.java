@@ -7,7 +7,9 @@ import jakarta.persistence.*;
 public class User {
     public enum Role {
         USER,
-        ADMIN
+        STAFF,
+        ADMIN,
+        OWNER
     }
 
     @Id
