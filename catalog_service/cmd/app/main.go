@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
@@ -45,6 +46,9 @@ func main() {
 	}
 	logger.Info("Connection to DataBase is SUCCESSFULL")
 
+	//ensure directory for uploaded images exists
+	_ = os.MkdirAll("./public/images", 0755)
+
 	//app layer assembling
 	repo := repository.NewProductRepository(dbPool)
 	productService := service.NewProductService(repo)
@@ -58,11 +62,18 @@ func main() {
 
 	api := r.Group("/api")
 	{
-		api.POST("/menu", productHandler.Create)
+		//public routes for viewing menu
 		api.GET("/menu", productHandler.GetAll)
 		api.GET("/menu/:id", productHandler.GetByID)
-		api.PUT("/menu/:id", productHandler.Update)
-		api.DELETE("/menu/:id", productHandler.Delete)
+
+		//protected routes for OWNER, ADMIN and STAFF
+		protected := api.Group("", handler.RequireJWTRoles(cfg.JWTSecret, "OWNER", "ADMIN", "STAFF"))
+		{
+			protected.POST("/menu", productHandler.Create)
+			protected.PUT("/menu/:id", productHandler.Update)
+			protected.DELETE("/menu/:id", productHandler.Delete)
+			protected.POST("/menu/image", productHandler.UploadImage)
+		}
 	}
 
 	//packing Gin into HTTP-Server
