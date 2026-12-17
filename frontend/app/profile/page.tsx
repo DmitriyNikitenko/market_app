@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -16,6 +16,7 @@ import {
 import { useAuthStore } from '@/store/useAuthStore';
 import { useCartStore } from '@/store/useCartStore';
 import { updateUserProfile } from '@/services/auth';
+import { deleteCurrentUser } from '@/services/users';
 import { getProducts, Product } from '@/services/products';
 import {
   extractFavouriteIds,
@@ -30,6 +31,8 @@ export default function ProfilePage() {
   const router = useRouter();
   const { user, token, updateUser, logout } = useAuthStore();
   const addToCart = useCartStore((state) => state.addToCart);
+  const clearLocalCart = useCartStore((state) => state.clearLocalCart);
+  const accountDeleted = useRef(false);
 
   const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
@@ -39,6 +42,8 @@ export default function ProfilePage() {
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Состояния вкладки "Понравившиеся"
   const [favourites, setFavourites] = useState<Product[]>([]);
@@ -51,7 +56,7 @@ export default function ProfilePage() {
   }, []);
 
   useEffect(() => {
-    if (mounted && !user) {
+    if (mounted && !user && !accountDeleted.current) {
       router.replace('/login');
     }
   }, [mounted, user, router]);
@@ -105,7 +110,7 @@ export default function ProfilePage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (!token || deleting) return;
 
     const payload = {
       lastName: lastName.trim(),
@@ -145,6 +150,27 @@ export default function ProfilePage() {
   const handleLogout = () => {
     logout();
     router.push('/');
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!token || user.role === 'OWNER' || saving || deleting) return;
+    if (!window.confirm('Удалить ваш аккаунт? Это действие нельзя отменить.')) return;
+
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteCurrentUser(token);
+      if (useAuthStore.getState().token === token) {
+        accountDeleted.current = true;
+        clearLocalCart();
+        logout();
+        router.replace('/');
+      }
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Не удалось удалить аккаунт');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   const fullName = [user.firstName, user.lastName].filter(Boolean).join(' ') || 'Пользователь';
@@ -250,7 +276,7 @@ export default function ProfilePage() {
 
             <button
               type="submit"
-              disabled={saving}
+              disabled={saving || deleting}
               className="w-full rounded-xl bg-emerald-600 py-2.5 px-4 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 active:scale-95 disabled:opacity-60 transition-all cursor-pointer"
             >
               {saving ? 'Сохранение...' : 'Сохранить'}
@@ -261,11 +287,26 @@ export default function ProfilePage() {
             <button
               type="button"
               onClick={handleLogout}
-              className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-rose-600 hover:bg-rose-50 py-2.5 px-3 rounded-xl transition-colors cursor-pointer"
+              disabled={deleting}
+              className="w-full flex items-center justify-center gap-2 text-sm font-semibold text-slate-600 hover:bg-slate-100 py-2.5 px-3 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
             >
               <LogOut className="w-4 h-4" />
               Выйти из аккаунта
             </button>
+            {token && user.role !== 'OWNER' && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleDeleteAccount}
+                  disabled={saving || deleting}
+                  className="mt-1 w-full flex items-center justify-center gap-2 text-sm font-semibold text-rose-700 hover:bg-rose-50 py-2.5 px-3 rounded-xl transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <Trash2 className="w-4 h-4" />
+                  {deleting ? 'Удаляем аккаунт…' : 'Удалить аккаунт'}
+                </button>
+                {deleteError && <p role="alert" className="mt-2 text-sm text-rose-700">{deleteError}</p>}
+              </>
+            )}
           </div>
         </div>
       )}
