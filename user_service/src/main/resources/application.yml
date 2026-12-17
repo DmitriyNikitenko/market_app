@@ -20,7 +20,7 @@ services:
   auth:
     url: ${AUTH_SERVICE_URL:http://auth-service:8080}
   order:
-    url: ${ORDER_SERVICE_URL:}
+    url: ${ORDER_SERVICE_URL:http://order-service:8080}
 
 internal:
   secret: ${INTERNAL_SECRET:}
