@@ -56,9 +56,12 @@ services:
       USER_DB_USER: ${USER_DB_USER}
       USER_DB_PASSWORD: ${USER_DB_PASSWORD}
       SHOW_SQL: ${SHOW_SQL:-false}
+      INTERNAL_SECRET: ${INTERNAL_SECRET}
     depends_on:
       user-postgres:
         condition: service_healthy
+      auth-service:
+        condition: service_started
     restart: unless-stopped
 
   catalog-postgres:
