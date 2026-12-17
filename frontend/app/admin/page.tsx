@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useAuthStore } from '@/store/useAuthStore';
 import { getPanelRole } from '@/services/roles';
 import CatalogManagement from '@/components/CatalogManagement';
+import UserManagement from '@/components/UserManagement';
 
 const sectionLabels = {
   catalog: 'Товары',
@@ -34,14 +35,14 @@ const isAuthHydrated = () => useAuthStore.persist?.hasHydrated() ?? false;
 
 export default function ManagementPage() {
   const token = useAuthStore((state) => state.token);
-  const role = useAuthStore((state) => state.user?.role);
+  const currentUser = useAuthStore((state) => state.user);
   const hydrated = useSyncExternalStore(
     subscribeToAuthHydration,
     isAuthHydrated,
     () => false,
   );
   const [selectedSection, selectSection] = useState<Section>('catalog');
-  const panelRole = token ? getPanelRole(role) : null;
+  const panelRole = token ? getPanelRole(currentUser?.role) : null;
 
   if (!hydrated) return null;
 
@@ -81,6 +82,8 @@ export default function ManagementPage() {
 
       {section === 'catalog' ? (
         <CatalogManagement />
+      ) : section === 'users' && token && currentUser && (panelRole === 'OWNER' || panelRole === 'ADMIN') ? (
+        <UserManagement actorId={currentUser.id} actorRole={panelRole} token={token} />
       ) : (
         <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
           <h2 className="font-semibold text-slate-900">{sectionLabels[section]}</h2>
