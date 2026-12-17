@@ -1,0 +1,6 @@
+.env
+*.exe
+logs/
+main
+order_service
+.DS_Store

@@ -6,12 +6,15 @@ import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
 
-    @NotBlank(message = "Email cannot be empty.")
-    @Email(message = "Invalid email format")
+    @NotBlank(message = "Адрес электронной почты не может быть пустым.")
+    @Email(
+            regexp = "^[A-Za-z0-9._%+-]+@(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}$",
+            message = "Неверный формат адреса электронной почты"
+    )
     private String email;
 
-    @NotBlank(message = "The password cannot be empty.")
-    @Size(min = 6, message = "The password must be at least 6 characters long.")
+    @NotBlank(message = "Пароль не может быть пустым.")
+    @Size(min = 6, message = "Пароль должен содержать не менее 6 символов.")
     private String password;
 
 
