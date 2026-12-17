@@ -64,10 +64,6 @@ func main() {
 
 	r := gin.Default()
 
-<<<<<<< Updated upstream
-	//группируем роуты
-	api := r.Group("/api")
-=======
 	r.Use(func(c *gin.Context) {
 		ctx := pkg.ToContext(c.Request.Context(), logger)
 		c.Request = c.Request.WithContext(ctx)
@@ -78,8 +74,8 @@ func main() {
 	{
 		internal.DELETE("/users/:user_id", orderHandler.DeleteUserData)
 	}
->>>>>>> Stashed changes
 
+	//группируем роуты
 	api := r.Group("/api")
 	api.Use(middleware.AuthMiddleware())
 	{
