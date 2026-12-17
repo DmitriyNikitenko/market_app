@@ -76,6 +76,7 @@ func main() {
 		internal.DELETE("/users/:user_id", orderHandler.DeleteUserData)
 	}
 
+	//группируем роуты
 	api := r.Group("/api")
 	api.Use(middleware.AuthMiddleware())
 	{
