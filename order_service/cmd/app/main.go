@@ -50,7 +50,7 @@ func main() {
 
 	promoURL := os.Getenv("PROMO_SERVICE_URL")
 	if promoURL == "" {
-		promoURL = "http://promo_service:8000"
+		promoURL = "http://promo-service:8000"
 	}
 
 	cartService := service.NewCartService(cartRepo, catalogURL, promoURL)

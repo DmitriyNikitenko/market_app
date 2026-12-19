@@ -1,4 +1,3 @@
-from hmac import compare_digest
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Response
@@ -7,19 +6,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
 from app.core.database import get_db
 from app.models.promocode import PromoCode
 from app.schemas.promocode import PromoCreate, PromoPatch, PromoRead
 
 
 def require_promo_admin(
-    gateway_secret: Annotated[str | None, Header(alias="X-Internal-Secret")] = None,
     role: Annotated[str | None, Header(alias="X-User-Role")] = None,
 ):
-    secret = settings.INTERNAL_SECRET
-    if not secret or not gateway_secret or not compare_digest(secret.encode(), gateway_secret.encode()):
-        raise HTTPException(403, "Управление промокодами доступно через Gateway")
     if role not in {"OWNER", "ADMIN"}:
         raise HTTPException(403, "Недостаточно прав для управления промокодами")
 
