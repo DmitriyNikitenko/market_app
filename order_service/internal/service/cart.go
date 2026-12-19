@@ -206,6 +206,9 @@ func (s *CartService) ApplyPromo(ctx context.Context, userID int64, code string)
 
 	var rawTotal float64
 	for _, item := range items {
+		if !item.IsAvailable {
+			return nil, 0, ErrProductsUnavailable
+		}
 		rawTotal += item.Price * float64(item.Quantity)
 	}
 	cartTotal := math.Round(rawTotal*100) / 100

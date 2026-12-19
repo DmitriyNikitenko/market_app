@@ -36,7 +36,7 @@ func (h *CartHandler) AddItem(c *gin.Context) {
 
 	err := h.service.AddItem(c.Request.Context(), input)
 	if err != nil {
-		if err.Error() == "product does not exist" || err.Error() == "invalid product_id" || err.Error() == "quantity must be greater than zero" {
+		if err.Error() == "product does not exist" || err.Error() == "product is not available" || err.Error() == "invalid product_id" || err.Error() == "quantity must be greater than zero" {
 			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 			return
 		}
@@ -152,7 +152,7 @@ func (h *CartHandler) ApplyPromo(c *gin.Context) {
 
 	body, statusCode, err := h.service.ApplyPromo(c.Request.Context(), userID, input.Code)
 	if err != nil {
-		if errors.Is(err, service.ErrCartEmpty) || errors.Is(err, service.ErrEmptyPromo) {
+		if errors.Is(err, service.ErrCartEmpty) || errors.Is(err, service.ErrEmptyPromo) || errors.Is(err, service.ErrProductsUnavailable) {
 			c.JSON(http.StatusBadRequest, gin.H{
 				"is_valid": false,
 				"message":  err.Error(),

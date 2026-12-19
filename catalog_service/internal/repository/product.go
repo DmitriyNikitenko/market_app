@@ -25,7 +25,7 @@ func NewProductRepository(db *pgxpool.Pool) *ProductRepository {
 // Method for sending SQL request
 func (r *ProductRepository) GetAll(ctx context.Context) ([]model.Product, error) {
 
-	query := `SELECT id, name, price, category, is_available, image FROM products ORDER BY id ASC`
+	query := `SELECT id, name, price, category, is_available, COALESCE(image, '') FROM products ORDER BY id ASC`
 
 	//Sending request to db
 	rows, err := r.db.Query(ctx, query)
@@ -60,7 +60,7 @@ func (r *ProductRepository) GetByID(ctx context.Context, id int) (model.Product,
 	log := pkg.FromContext(ctx)
 
 	query := `
-		SELECT id, name, price, category, is_available, image
+		SELECT id, name, price, category, is_available, COALESCE(image, '')
 		FROM products
 		WHERE id=$1;
 	`
