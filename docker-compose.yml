@@ -120,6 +120,7 @@ services:
       DATABASE_URL: postgres://${ORDER_DB_USER}:${ORDER_DB_PASSWORD}@order-postgres:5432/${ORDER_DB_NAME}?sslmode=disable
       CATALOG_SERVICE_URL: ${CATALOG_SERVICE_URL:-http://catalog-service:8080}
       PROMO_SERVICE_URL: ${PROMO_SERVICE_URL:-}
+      INTERNAL_SECRET: ${INTERNAL_SECRET}
       PORT: 8080
     depends_on:
       order-postgres:
