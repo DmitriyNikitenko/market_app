@@ -9,10 +9,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"go.uber.org/zap"
 )
 
 func setupTestDB(t *testing.T) *pgxpool.Pool {
+	t.Helper()
 	//read the connection string
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
@@ -22,15 +22,15 @@ func setupTestDB(t *testing.T) *pgxpool.Pool {
 	ctx := context.Background()
 	//creating a connection pool
 	pool, err := pgxpool.New(ctx, dsn)
-
 	if err != nil {
 		t.Fatalf("could not establish connection with test database: %v", err)
 	}
 	if err := pool.Ping(ctx); err != nil {
-		t.Fatal("DataBase ping is failed", zap.Error(err))
+		pool.Close()
+		t.Fatalf("DataBase ping is failed: %v", err)
 	}
 
-	query := "TRUNCATE TABLE order_items, orders, cart_items, favourites RESTART IDENTITY CASCADE"
+	query := "TRUNCATE TABLE products RESTART IDENTITY CASCADE"
 	if _, err := pool.Exec(ctx, query); err != nil {
 		pool.Close()
 		t.Fatalf("failed to truncate order tables: %v", err)
