@@ -6,9 +6,9 @@ from app.core.config import settings
 app = FastAPI(title=settings.PROJECT_NAME)
 
 app.include_router(promo_router, prefix=settings.API_V1_STR)
-app.include_router(admin_promo_router, prefix=settings.API_V1_STR)
+app.include_router(admin_promo_router, prefix="/api")
 
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "promo_service"}
+    return {"status": "ok", "service": "promo-service"}
