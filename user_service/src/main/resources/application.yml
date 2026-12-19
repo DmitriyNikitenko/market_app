@@ -15,3 +15,12 @@ spring:
     properties:
       hibernate:
         format_sql: true
+
+services:
+  auth:
+    url: ${AUTH_SERVICE_URL:http://auth-service:8081}
+  order:
+    url: ${ORDER_SERVICE_URL:http://order-service:8080}
+
+internal:
+  secret: ${INTERNAL_SECRET:}

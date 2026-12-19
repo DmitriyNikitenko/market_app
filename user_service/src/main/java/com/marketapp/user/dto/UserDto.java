@@ -1,5 +1,7 @@
 package com.marketapp.user.dto;
 
+import com.marketapp.user.entity.UserProfile;
+
 public class UserDto {
 
     private Long id;
@@ -7,16 +9,18 @@ public class UserDto {
     private String firstName;
     private String lastName;
     private String phone;
+    private UserProfile.Role role;
 
     public UserDto() {
     }
 
-    public UserDto(Long id, String email, String firstName, String lastName, String phone) {
+    public UserDto(Long id, String email, String firstName, String lastName, String phone, UserProfile.Role role) {
         this.id = id;
         this.email = email;
         this.firstName = firstName;
         this.lastName = lastName;
         this.phone = phone;
+        this.role = role;
     }
 
     public Long getId() {
@@ -57,5 +61,13 @@ public class UserDto {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public UserProfile.Role getRole() {
+        return role;
+    }
+
+    public void setRole(UserProfile.Role role) {
+        this.role = role;
     }
 }

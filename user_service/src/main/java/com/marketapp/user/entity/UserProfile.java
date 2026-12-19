@@ -6,6 +6,13 @@ import jakarta.persistence.*;
 @Table(name = "user_profiles")
 public class UserProfile {
 
+    public enum Role {
+        USER,
+        STAFF,
+        ADMIN,
+        OWNER
+    }
+
     @Id
     private Long id;
 
@@ -21,12 +28,23 @@ public class UserProfile {
     @Column(name = "phone")
     private String phone;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role = Role.USER;
+
     public UserProfile() {
     }
 
     public UserProfile(Long id, String email) {
         this.id = id;
         this.email = email;
+        this.role = Role.USER;
+    }
+
+    public UserProfile(Long id, String email, Role role) {
+        this.id = id;
+        this.email = email;
+        this.role = role != null ? role : Role.USER;
     }
 
     public Long getId() {
@@ -67,5 +85,13 @@ public class UserProfile {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public void setRole(Role role) {
+        this.role = role;
     }
 }
