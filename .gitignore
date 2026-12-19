@@ -10,3 +10,6 @@ frontend/.next/
 frontend/.env.local
 next-env.d.ts
 frontend/next-env.d.ts
+docker-compose.local.yml
+.gitignore
+nginx/localhost.conf

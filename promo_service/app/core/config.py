@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Promo Service"
     API_V1_STR: str = "/api/v1"
+    INTERNAL_SECRET: str = ""
 
     # Без значений по умолчанию — приложение не запустится, если забыть передать их в .env / Docker
     POSTGRES_USER: str

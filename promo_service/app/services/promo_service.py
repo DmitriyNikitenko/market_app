@@ -8,15 +8,16 @@ from app.models.promocode import DiscountType, PromoCode
 from app.schemas.promocode import ApplyPromoRequest, ApplyPromoResponse
 
 
-def _to_money(value: Decimal) -> float:
-    return float(value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+def _round_money(value: Decimal) -> Decimal:
+    return value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
 
 async def validate_and_apply_promo(
     db: AsyncSession, request: ApplyPromoRequest
 ) -> ApplyPromoResponse:
     cleaned_code = request.code.strip().upper()
-    cart_total_float = _to_money(request.cart_total)
+    cart_total = _round_money(request.cart_total)
+    cart_total_float = float(cart_total)
 
     query = select(PromoCode).where(PromoCode.code == cleaned_code)
     result = await db.execute(query)
@@ -38,7 +39,7 @@ async def validate_and_apply_promo(
             message="Срок действия промокода истек",
         )
 
-    if promo.min_order_amount is not None and request.cart_total < promo.min_order_amount:
+    if promo.min_order_amount is not None and cart_total < promo.min_order_amount:
         return ApplyPromoResponse(
             is_valid=False,
             code=cleaned_code,
@@ -47,21 +48,21 @@ async def validate_and_apply_promo(
         )
 
     if promo.discount_type == DiscountType.PERCENT:
-        discount = (request.cart_total * promo.discount_value) / Decimal("100")
+        discount = (cart_total * promo.discount_value) / Decimal("100")
         if promo.max_discount_amount is not None and discount > promo.max_discount_amount:
             discount = promo.max_discount_amount
     else:
         discount = promo.discount_value
 
-    discount = min(discount, request.cart_total)
-    final_total = max(Decimal("0.00"), request.cart_total - discount)
+    discount = _round_money(max(Decimal("0.00"), min(discount, cart_total)))
+    final_total = cart_total - discount
 
     return ApplyPromoResponse(
         is_valid=True,
         code=promo.code,
         discount_type=promo.discount_type.value,
-        discount_amount=_to_money(discount),
-            fixed_discount_value=(
+        discount_amount=float(discount),
+        fixed_discount_value=(
             float(promo.discount_value)
             if promo.discount_type == DiscountType.FIXED
             else None
@@ -71,6 +72,6 @@ async def validate_and_apply_promo(
             if promo.discount_type == DiscountType.PERCENT
             else None
         ),
-        final_total=_to_money(final_total),
+        final_total=float(final_total),
         message="Промокод успешно применен",
     )
