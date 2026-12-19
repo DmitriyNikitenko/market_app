@@ -21,53 +21,82 @@ import java.nio.charset.StandardCharsets;
 @Component
 public class JwtAuthenticationFilter implements GlobalFilter, Ordered {
 
-    @Value("${jwt.secret}")
-    private String jwtSecret;
+    private final SecretKey signingKey;
+
+    public JwtAuthenticationFilter(@Value("${jwt.secret}") String jwtSecret) {
+        this.signingKey = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
+    }
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-        String path = exchange.getRequest().getURI().getPath();
+        ServerHttpRequest sanitizedRequest = stripTrustedHeaders(exchange.getRequest());
+        ServerWebExchange sanitizedExchange = exchange.mutate().request(sanitizedRequest).build();
 
-        HttpMethod method = exchange.getRequest().getMethod();
-        if (path.startsWith("/api/auth/register") || path.startsWith("/api/auth/login")
-                || (HttpMethod.GET.equals(method) && path.startsWith("/api/menu"))) {
-            return chain.filter(exchange);
+        String path = sanitizedRequest.getURI().getPath();
+        HttpMethod method = sanitizedRequest.getMethod();
+
+        if (isPublicEndpoint(method, path)) {
+            return chain.filter(sanitizedExchange);
         }
 
-        String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+        String authHeader = sanitizedRequest.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-            return onError(exchange, HttpStatus.UNAUTHORIZED);
+            return onError(sanitizedExchange, HttpStatus.UNAUTHORIZED);
         }
 
         String token = authHeader.substring(7);
 
         try {
-            SecretKey key = Keys.hmacShaKeyFor(jwtSecret.getBytes(StandardCharsets.UTF_8));
             Claims claims = Jwts.parser()
-                    .verifyWith(key)
+                    .verifyWith(signingKey)
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
 
             String email = claims.getSubject();
             Long userId = claims.get("userId", Long.class);
+            String role = claims.get("role", String.class);
 
-            if (userId == null) {
-                return onError(exchange, HttpStatus.UNAUTHORIZED);
+            if (userId == null || email == null || email.isBlank() || role == null || role.isBlank()) {
+                return onError(sanitizedExchange, HttpStatus.UNAUTHORIZED);
             }
 
-            ServerHttpRequest mutatedRequest = exchange.getRequest().mutate()
+            ServerHttpRequest mutatedRequest = sanitizedRequest.mutate()
                     .headers(headers -> {
                         headers.set("X-User-Id", String.valueOf(userId));
                         headers.set("X-User-Email", email);
+                        headers.set("X-User-Role", role);
                     })
                     .build();
 
-            return chain.filter(exchange.mutate().request(mutatedRequest).build());
+            return chain.filter(sanitizedExchange.mutate().request(mutatedRequest).build());
 
         } catch (Exception e) {
-            return onError(exchange, HttpStatus.UNAUTHORIZED);
+            return onError(sanitizedExchange, HttpStatus.UNAUTHORIZED);
         }
+    }
+
+    private ServerHttpRequest stripTrustedHeaders(ServerHttpRequest request) {
+        return request.mutate()
+                .headers(headers -> {
+                    headers.remove("X-User-Id");
+                    headers.remove("X-User-Email");
+                    headers.remove("X-User-Role");
+                    headers.remove("X-Internal-Secret");
+                })
+                .build();
+    }
+
+    private boolean isPublicEndpoint(HttpMethod method, String path) {
+        if (HttpMethod.OPTIONS.equals(method)) {
+            return true;
+        }
+        if (HttpMethod.POST.equals(method)
+                && (path.equals("/api/auth/register") || path.equals("/api/auth/login"))) {
+            return true;
+        }
+        return HttpMethod.GET.equals(method)
+                && (path.equals("/api/menu") || path.startsWith("/api/menu/"));
     }
 
     private Mono<Void> onError(ServerWebExchange exchange, HttpStatus httpStatus) {
