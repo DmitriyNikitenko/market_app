@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  catalog-service:
+    name: Catalog Service (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: catalog_service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: catalog_service/go.mod
+          cache-dependency-path: catalog_service/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Unit tests
+        run: go test -v ./...
+
+      - name: Build binary
+        run: go build -o /tmp/catalog_service ./cmd/app
+
+  order-service:
+    name: Order Service (Go)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: order_service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: order_service/go.mod
+          cache-dependency-path: order_service/go.sum
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Unit tests
+        run: go test -v ./...
+
+      - name: Build binary
+        run: go build -o /tmp/order_service ./cmd/app
+
+  compose-check:
+    name: Validate docker-compose.yml
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check docker-compose.yml syntax
+        env:
+          NEXT_PUBLIC_GATEWAY_URL: http://localhost
+        run: docker compose config --quiet
+
+  docker-build:
+    name: Build (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    needs: compose-check
+    strategy:
+      fail-fast: false
+      matrix:
+        service:
+          - auth-service
+          - user-service
+          - catalog-service
+          - order-service
+          - api-gateway
+          - promo_service
+          - frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        env:
+          NEXT_PUBLIC_GATEWAY_URL: http://localhost
+        run: docker compose build "${{ matrix.service }}"
