@@ -11,6 +11,7 @@ interface TokenResponse {
 }
 
 export interface UpdateProfilePayload {
+  firstName: string;
   lastName: string;
   phone: string;
 }

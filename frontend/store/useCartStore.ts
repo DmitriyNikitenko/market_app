@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { getProducts, Product } from '@/services/products';
+import { GatewayError } from '@/services/api';
 import {
   addCartItemApi,
   applyPromoApi,
@@ -86,6 +87,7 @@ export const useCartStore = create<CartState>((set, get) => ({
           price: row.price!,
           category: row.category ?? '',
           image: row.image ?? '',
+          is_available: row.is_available ?? true,
           quantity: row.quantity,
         }));
         set({ items: syncedItems, loading: false });
@@ -117,7 +119,7 @@ export const useCartStore = create<CartState>((set, get) => ({
 
   addToCart: async (product: Product, quantity = 1) => {
     const token = useAuthStore.getState().token;
-    if (!token) return;
+    if (!token || product.is_available === false) return;
 
     set({ error: null });
     try {
@@ -219,7 +221,12 @@ export const useCartStore = create<CartState>((set, get) => ({
       get().clearLocalCart();
       return res.order_id;
     } catch (err) {
-      set({ error: 'Не удалось оформить заказ', loading: false });
+      if (err instanceof GatewayError && err.status === 400 && useAuthStore.getState().token === token) {
+        await get().fetchCart();
+      }
+      if (useAuthStore.getState().token === token) {
+        set({ error: err instanceof Error ? err.message : 'Не удалось оформить заказ', loading: false });
+      }
       throw err;
     }
   },

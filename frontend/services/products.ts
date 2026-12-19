@@ -6,6 +6,7 @@ export interface Product {
   category: string;
   price: number;
   image: string;
+  is_available?: boolean;
 }
 
 export interface ProductInput {
@@ -42,6 +43,7 @@ export async function getProducts(): Promise<Product[]> {
     category: item.category,
     price: Number(item.price),
     image: item.image,
+    is_available: item.is_available ?? true,
   }));
 }
 

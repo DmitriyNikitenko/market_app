@@ -67,6 +67,8 @@ export default function HomePage() {
   }, [token]);
 
   const handleCartQuantity = async (product: Product, nextQuantity: number) => {
+    const currentQuantity = items.find((item) => item.id === product.id)?.quantity ?? 0;
+    if (product.is_available === false && nextQuantity > currentQuantity) return;
     if (!token) {
       setAuthModalOpen(true);
       return;
@@ -74,7 +76,6 @@ export default function HomePage() {
 
     if (cartLoading || pendingCartIds.has(product.id)) return;
 
-    const currentQuantity = items.find((item) => item.id === product.id)?.quantity ?? 0;
 
     setPendingCartIds((ids) => new Set(ids).add(product.id));
 
@@ -168,6 +169,7 @@ export default function HomePage() {
                 ? items.find((item) => item.id === product.id)?.quantity ?? 0
                 : 0;
               const cartActionDisabled = cartLoading || pendingCartIds.has(product.id);
+              const unavailable = product.is_available === false;
 
               return (
                 <article
@@ -199,6 +201,7 @@ export default function HomePage() {
                     <div>
                       <span className="text-xs font-semibold uppercase text-slate-400">{product.category}</span>
                       <h2 className="mt-1 text-base font-medium text-slate-900 line-clamp-2">{product.title}</h2>
+                      {unavailable && <p className="mt-1 text-sm text-slate-500">Недоступен</p>}
                     </div>
                     <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
                       <span className="text-lg font-bold text-slate-900">
@@ -207,7 +210,7 @@ export default function HomePage() {
                       {quantity === 0 ? (
                         <button
                           type="button"
-                          disabled={cartActionDisabled}
+                          disabled={cartActionDisabled || unavailable}
                           onClick={() => handleCartQuantity(product, 1)}
                           className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-emerald-500 disabled:opacity-50"
                         >
@@ -227,7 +230,7 @@ export default function HomePage() {
                           <span className="min-w-5 text-center text-sm font-semibold">{quantity}</span>
                           <button
                             type="button"
-                            disabled={cartActionDisabled}
+                            disabled={cartActionDisabled || unavailable}
                             onClick={() => handleCartQuantity(product, quantity + 1)}
                             aria-label={`Увеличить количество: ${product.title}`}
                             className="px-2 py-1 hover:bg-slate-200 disabled:opacity-50"

@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/useAuthStore';
 import { getPanelRole } from '@/services/roles';
 import CatalogManagement from '@/components/CatalogManagement';
 import UserManagement from '@/components/UserManagement';
+import PromoManagement from '@/components/PromoManagement';
 
 const sectionLabels = {
   catalog: 'Товары',
@@ -82,13 +83,10 @@ export default function ManagementPage() {
 
       {section === 'catalog' ? (
         <CatalogManagement />
-      ) : section === 'users' && token && currentUser && (panelRole === 'OWNER' || panelRole === 'ADMIN') ? (
-        <UserManagement actorId={currentUser.id} actorRole={panelRole} token={token} />
-      ) : (
-        <div className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
-          <h2 className="font-semibold text-slate-900">{sectionLabels[section]}</h2>
-          <p className="mt-1 text-sm text-slate-600">API управления для этого раздела пока не подключён.</p>
-        </div>
+      ) : section === 'promos' ? (
+        <PromoManagement />
+      ) : token && currentUser && (panelRole === 'OWNER' || panelRole === 'ADMIN') && (
+        <UserManagement key={section} section={section} actorId={currentUser.id} actorRole={panelRole} token={token} />
       )}
     </section>
   );

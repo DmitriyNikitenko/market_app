@@ -118,6 +118,12 @@ const {
 
   const rawTotalPrice = getRawTotalPrice();
   const totalPrice = getTotalPrice();
+  const configuredPercent = percent_discount_value == null ? null : Number(percent_discount_value);
+  const effectivePercent = rawTotalPrice > 0 ? (discountAmount / rawTotalPrice) * 100 : 0;
+  const percentage = configuredPercent !== null && Number.isFinite(configuredPercent)
+      && Math.abs(discountAmount - rawTotalPrice * configuredPercent / 100) < 0.01
+    ? configuredPercent
+    : effectivePercent;
 
 
   return (
@@ -167,6 +173,7 @@ const {
                 <p className="text-sm text-slate-500 mt-0.5">
                   {item.price.toLocaleString('ru-RU')} ₽ / шт.
                 </p>
+                {item.is_available === false && <p className="text-sm text-rose-700">Недоступен</p>}
               </div>
 
               {/* Управление количеством (+ / -) */}
@@ -184,8 +191,9 @@ const {
                 </span>
                 <button
                   type="button"
+                  disabled={item.is_available === false}
                   onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                  className="p-1.5 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer"
+                  className="p-1.5 hover:bg-slate-200 text-slate-600 transition-colors cursor-pointer disabled:opacity-50"
                   aria-label="Увеличить"
                 >
                   <Plus className="w-4 h-4" />
@@ -227,8 +235,8 @@ const {
                 <div className="flex justify-between text-emerald-600 font-medium">
                   <span>
                     Скидка
-                    {discountType === 'percent' && percent_discount_value != null
-                      ? ` (${percent_discount_value}%)`
+                    {discountType === 'percent'
+                      ? ` (${percentage.toLocaleString('ru-RU', { maximumFractionDigits: 2 })}%)`
                       : ''}
                   </span>
                   <span>−{discountAmount.toLocaleString('ru-RU')} ₽</span>

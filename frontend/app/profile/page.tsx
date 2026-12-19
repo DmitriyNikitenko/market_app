@@ -38,6 +38,7 @@ export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<ProfileTab>('profile');
 
   // Состояния формы профиля
+  const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [saving, setSaving] = useState(false);
@@ -63,6 +64,7 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (user) {
+      setFirstName(user.firstName || '');
       setLastName(user.lastName || '');
       setPhone(user.phone || '');
     }
@@ -113,6 +115,7 @@ export default function ProfilePage() {
     if (!token || deleting) return;
 
     const payload = {
+      firstName: firstName.trim(),
       lastName: lastName.trim(),
       phone: phone.trim(),
     };
@@ -230,6 +233,17 @@ export default function ProfilePage() {
           </span>
 
           <form onSubmit={handleSave} className="mt-6 pt-5 border-t border-slate-100 text-left space-y-4">
+            <label className="block text-xs font-semibold text-slate-600">
+              Имя
+              <input
+                type="text"
+                autoComplete="given-name"
+                maxLength={50}
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500"
+              />
+            </label>
             <div>
               <label htmlFor="lastName" className="block text-xs font-semibold text-slate-600 mb-1.5">
                 Фамилия
@@ -378,11 +392,12 @@ export default function ProfilePage() {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
+                      disabled={product.is_available === false}
                       onClick={() => addToCart(product)}
-                      className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-95 transition-all cursor-pointer"
+                      className="flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500 active:scale-95 transition-all cursor-pointer disabled:opacity-50"
                     >
                       <ShoppingBag className="w-4 h-4" />
-                      В корзину
+                      {product.is_available === false ? 'Недоступен' : 'В корзину'}
                     </button>
 
                     <button
