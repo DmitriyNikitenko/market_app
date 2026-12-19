@@ -37,6 +37,10 @@ spring:
           uri: http://order-service:8080
           predicates:
             - Path=/api/cart/**, /api/checkout/**, /api/favourites/**
+        - id: promo-service
+          uri: ${PROMO_SERVICE_URL:http://promo_service:8000}
+          predicates:
+            - Path=/api/promocodes, /api/promocodes/**
 
 jwt:
   secret: ${JWT_SECRET}
