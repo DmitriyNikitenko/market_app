@@ -67,7 +67,7 @@ func main() {
 		api.GET("/menu/:id", productHandler.GetByID)
 
 		//protected routes for OWNER, ADMIN and STAFF
-		protected := api.Group("", handler.RequireJWTRoles(cfg.JWTSecret, "OWNER", "ADMIN", "STAFF"))
+		protected := api.Group("", handler.RequireRoles("OWNER", "ADMIN", "STAFF"))
 		{
 			protected.POST("/menu", productHandler.Create)
 			protected.PUT("/menu/:id", productHandler.Update)
