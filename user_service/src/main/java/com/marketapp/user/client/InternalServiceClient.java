@@ -20,7 +20,7 @@ public class InternalServiceClient {
     private final String internalSecret;
 
     public InternalServiceClient(
-            @Value("${services.auth.url:http://auth-service:8080}") String authServiceUrl,
+            @Value("${services.auth.url:http://auth-service:8081}") String authServiceUrl,
             @Value("${services.order.url:}") String orderServiceUrl,
             @Value("${internal.secret:}") String internalSecret) {
         this.restClient = RestClient.builder()
