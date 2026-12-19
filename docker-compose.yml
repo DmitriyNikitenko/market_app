@@ -152,9 +152,9 @@ services:
     container_name: frontend
     restart: unless-stopped
 
-  promo_db:
+  promo-db:
     image: postgres:16-alpine
-    container_name: promo_postgres
+    container_name: promo-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
@@ -170,19 +170,19 @@ services:
       timeout: 3s
       retries: 5
 
-  promo_service:
+  promo-service:
     build: ./promo_service
-    container_name: promo_service
+    container_name: promo-service
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_HOST: promo_db
+      POSTGRES_HOST: promo-db
       POSTGRES_PORT: 5432
       INTERNAL_SECRET: ${INTERNAL_SECRET}
     depends_on:
-      promo_db:
+      promo-db:
         condition: service_healthy
 
   nginx:
