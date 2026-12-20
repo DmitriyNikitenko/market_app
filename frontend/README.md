@@ -1,36 +1,51 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Frontend
 
-## Getting Started
+Фронтенд показывает каталог, корзину, профиль и панель управления. Он отправляет запросы к сервисам через API Gateway.
 
-First, run the development server:
+## Стек
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+| Инструмент | Роль в проекте |
+| --- | --- |
+| Next.js | Задаёт маршруты страниц и собирает приложение для запуска в контейнере. |
+| React | Отрисовывает страницы и обновляет интерфейс при изменении данных. |
+| TypeScript | Проверяет типы компонентов, состояния и данных API при сборке. |
+| Tailwind CSS | Задаёт оформление страниц, форм и панели управления. |
+| Zustand | Хранит состояние сессии, корзины и применённого промокода на фронтенде. |
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Бизнес-логика
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- Покупатель просматривает каталог, добавляет товары в корзину, применяет промокод и оформляет заказ.
+- После успешного оформления фронтенд показывает подтверждение, очищает локальную корзину и открывает каталог.
+- Пользователь может изменить имя, фамилию и телефон. Все роли, кроме `OWNER`, могут удалить свой аккаунт.
+- После входа фронтенд получает роль из профиля. `OWNER` и `ADMIN` управляют товарами, пользователями и промокодами. `STAFF` управляет товарами. Раздел администраторов доступен только `OWNER`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Маршруты приложения
 
-## Learn More
+| Маршрут | Назначение |
+| --- | --- |
+| `/` | Каталог товаров |
+| `/login` | Вход и регистрация |
+| `/cart` | Корзина и оформление заказа |
+| `/profile` | Профиль пользователя и избранное |
+| `/admin` | Панель управления |
 
-To learn more about Next.js, take a look at the following resources:
+## Взаимодействие с API Gateway
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Фронтенд передаёт JWT в заголовке `Authorization: Bearer <JWT>` для защищённых запросов.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Функция | Маршруты через API Gateway |
+| --- | --- |
+| Регистрация и вход | `POST /api/auth/register`, `POST /api/auth/login` |
+| Свой профиль | `GET`, `PUT`, `DELETE /api/users/me` |
+| Списки пользователей | `GET /api/users`, `GET /api/users/admins`, `GET /api/users/staff` |
+| Управление пользователями | `PUT`, `DELETE /api/users/{id}`, `PATCH /api/users/{id}/role` |
+| Каталог | `GET`, `POST /api/menu`, `PUT`, `DELETE /api/menu/{id}` |
+| Корзина | `GET`, `POST`, `PUT`, `DELETE /api/cart`, `DELETE /api/cart/{product_id}` |
+| Избранное | `GET`, `POST /api/favourites`, `DELETE /api/favourites/{product_id}` |
+| Скидка и оформление | `POST /api/cart/promo`, `POST /api/checkout` |
+| Управление промокодами | `GET`, `POST /api/promocodes`, `PATCH`, `DELETE /api/promocodes/{id}` |
 
-## Deploy on Vercel
+## Дополнительная документация
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [Архитектура системы](../docs/architecture.md)
+- [Документация API](../docs/api.md)
