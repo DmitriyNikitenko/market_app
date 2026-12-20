@@ -139,7 +139,7 @@ jobs:
           - catalog-service
           - order-service
           - api-gateway
-          - promo_service
+          - promo-service
           - frontend
 
     steps:
