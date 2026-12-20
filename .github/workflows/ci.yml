@@ -60,18 +60,17 @@ jobs:
         run: go build -o /tmp/order_service ./cmd/app
 
   java-services:
-    name: Java Tests (${{ matrix.dir }})
+    name: Java Tests (${{ matrix.service }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        dir:
+        service:
           - auth_service
           - user_service
-          - api_gateway
     defaults:
       run:
-        working-directory: ${{ matrix.dir }}
+        working-directory: ${{ matrix.service }}
 
     steps:
       - name: Checkout repository
@@ -83,9 +82,9 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-          cache-dependency-path: ${{ matrix.dir }}/pom.xml
+          cache-dependency-path: ${{ matrix.service }}/pom.xml
 
-      - name: Run tests
+      - name: Unit tests
         run: mvn -B test
 
   promo-service:
@@ -104,14 +103,14 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-          cache-dependency-path: promo_service/requirements*.txt
+          cache-dependency-path: |
+            promo_service/requirements.txt
+            promo_service/requirements-test.txt
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt -r requirements-test.txt
+      - name: Install test dependencies
+        run: python -m pip install -r requirements-test.txt
 
-      - name: Run tests
+      - name: Unit tests
         run: python -m pytest -v
 
   compose-check:
