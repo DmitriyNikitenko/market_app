@@ -13,7 +13,7 @@
 | `X-User-Id` | `order_service` (`/api/*`) | Идентификатор пользователя от `api-gateway` (читается в `AuthMiddleware` и сохраняется в контекст как `userID`)                             |
 | `X-User-Role` | `catalog_service` (защищённые маршруты) | Роль пользователя от `api-gateway`. Допустимые значения: `OWNER`, `ADMIN`, `STAFF` (`RequireRoles`, без учёта регистра и пробелов по краям) |
 | `X-User-Email` | `api-gateway` → `user-service` | Email пользователя из JWT. Внешние заголовки `X-User-*` и `X-Internal-Secret` с клиента шлюз удаляет                                        |
-| `X-Internal-Secret` | `user-service` → `auth-service`, `order-service` | Общий секрет `INTERNAL_SECRET` для внутренних маршрутов `/internal/**`                                                                      |
+| `X-Internal-Secret` | `user-service` → `auth-service`| Общий секрет `INTERNAL_SECRET` для внутренних маршрутов `/internal/**`                                                                      |
 | `Content-Type` | Запросы с телом | `application/json` или `multipart/form-data` (для `POST /api/menu/image`)                                                                   |
 
 ## Коды ответов
@@ -182,6 +182,19 @@
 
 * **Ошибки:** `400` (`id <= 0`), `401`, `403`, `404` (`could not find product`), `500` (`could not DELETE product`).
 
+### `POST /api/menu/image`
+
+Загружает файл изображения на диск в `./public/images` и возвращает ссылку для поля `image`.
+
+- **Заголовки:** `X-User-Role: OWNER | ADMIN | STAFF`, `Content-Type: multipart/form-data`.
+- **Поле формы:** `image` (файл изображения).
+- **Ответ `200 OK`:**
+
+```json
+{
+  "url": "/static/images/1734789012345678900.jpg"
+}
+```
 
 * **Ошибки:** `400` (`failed to get image`), `401`, `403`, `500` (`internal server error` при ошибке сохранения на диск).
 
